@@ -38,7 +38,8 @@ function ActionButton({
   children: React.ReactNode
 }) {
   return (
-    <Tooltip>
+    // The tooltip is the button's own name, so it doesn't describe the button as well.
+    <Tooltip describes={false}>
       <TooltipTrigger render={
         <button
           type="button"

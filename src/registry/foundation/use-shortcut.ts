@@ -1,5 +1,14 @@
 import * as React from "react"
 
+/**
+ * True while an input method (Japanese, Chinese, Korean, an on-screen keyboard's suggestions) is composing text. An Enter
+ * then picks a candidate and must not send, pick or confirm anything. Some browsers report the composition's last key
+ * with `isComposing` already false but `keyCode` 229, so both are checked.
+ */
+export function isComposingKey(event: { nativeEvent?: { isComposing?: boolean | undefined } | undefined; isComposing?: boolean | undefined; keyCode?: number | undefined }) {
+  return !!(event.nativeEvent?.isComposing ?? event.isComposing) || event.keyCode === 229
+}
+
 /** True on Apple platforms, where "mod" is ⌘ rather than Ctrl. */
 export function isApple() {
   return typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)

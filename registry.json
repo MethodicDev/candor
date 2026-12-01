@@ -434,6 +434,7 @@
         "@candor/locked",
         "@candor/motion",
         "@candor/tokens",
+        "@candor/tooltip",
         "utils"
       ],
       "files": [
@@ -525,6 +526,7 @@
         "@candor/motion",
         "@candor/tokens",
         "@candor/tooltip",
+        "@candor/use-shortcut",
         "utils"
       ],
       "files": [
@@ -1062,7 +1064,7 @@
     {
       "name": "format-elapsed",
       "type": "registry:lib",
-      "description": "A measured span of time in the locale: \"4.2s\" under ten seconds, \"42s\" under a minute, then \"2m 5s\".",
+      "description": "A measured span of time in the locale: \"4.2s\" under ten seconds, \"42s\" under a minute, then \"2m 5s\", then \"1h 2m 3s\" from an hour.",
       "registryDependencies": [
         "@candor/tokens"
       ],

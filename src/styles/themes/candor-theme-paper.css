@@ -8,14 +8,14 @@
  *   @import "./candor.css";
  *   @import "./candor-theme-paper.css";
  *
- * Checked: the 72 text and edge pairings in each of light, dark and high contrast (216
+ * Checked: the 77 text and edge pairings in each of light, dark and high contrast (231
  * pairings), and the focus ring at 80% opacity on 6 surfaces in each: the checks
  * npm run theme runs on Candor's own colours (WCAG 2 ratios; text 4.5:1, 7:1 in high
  * contrast; edges 3:1).
- * Result: all 234 checks pass.
- *   Light: 72 of 72 pairings pass; the focus ring passes on 6 of 6 surfaces.
- *   Dark: 72 of 72 pairings pass; the focus ring passes on 6 of 6 surfaces.
- *   High contrast: 72 of 72 pairings pass; the focus ring passes on 6 of 6 surfaces.
+ * Result: all 249 checks pass.
+ *   Light: 77 of 77 pairings pass; the focus ring passes on 6 of 6 surfaces.
+ *   Dark: 77 of 77 pairings pass; the focus ring passes on 6 of 6 surfaces.
+ *   High contrast: 77 of 77 pairings pass; the focus ring passes on 6 of 6 surfaces.
  *
  * Every colour role is written in every theme. The chart series keep Candor's values.
  */
@@ -176,4 +176,45 @@
   --cd-surface-agent: oklch(0.995 0.005 85);
   --cd-surface-user: oklch(0.93 0.03 55);
   --cd-text-provisional: oklch(0.35 0.09 60);
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --background: oklch(0.99 0.008 85);
+    --card: oklch(0.995 0.005 85);
+    --popover: oklch(0.995 0.005 85);
+    --cd-sunken: oklch(0.965 0.01 85);
+    --cd-chrome: oklch(0.96 0.01 85);
+    --muted: oklch(0.935 0.012 85);
+    --accent: oklch(0.915 0.014 80);
+    --foreground: oklch(0.12 0.025 262);
+    --muted-foreground: oklch(0.27 0.02 60);
+    --cd-faint-foreground: oklch(0.32 0.02 60);
+    --border: oklch(0.45 0.02 70);
+    --cd-border-strong: oklch(0.3 0.02 70);
+    --input: oklch(0.3 0.02 70);
+    --ring: oklch(0.42 0.13 42);
+    --primary: oklch(0.4 0.13 42);
+    --primary-foreground: oklch(1 0 0);
+    --cd-primary-hover: oklch(0.34 0.11 42);
+    --cd-accent-weak: oklch(0.93 0.035 55);
+    --cd-accent-text: oklch(0.34 0.11 42);
+    --destructive: oklch(0.41 0.17 18);
+    --cd-destructive-weak: oklch(0.955 0.024 18);
+    --cd-destructive-text: oklch(0.35 0.14 18);
+    --cd-on-destructive: oklch(1 0 0);
+    --cd-warning: oklch(0.42 0.1 60);
+    --cd-warning-weak: oklch(0.96 0.045 90);
+    --cd-warning-text: oklch(0.33 0.08 60);
+    --cd-success: oklch(0.38 0.1 150);
+    --cd-success-weak: oklch(0.955 0.035 150);
+    --cd-success-text: oklch(0.31 0.08 150);
+    --cd-on-success: oklch(1 0 0);
+    --cd-attention: oklch(0.38 0.16 305);
+    --cd-attention-weak: oklch(0.955 0.028 305);
+    --cd-attention-text: oklch(0.33 0.15 305);
+    --cd-surface-agent: oklch(0.995 0.005 85);
+    --cd-surface-user: oklch(0.93 0.03 55);
+    --cd-text-provisional: oklch(0.35 0.09 60);
+  }
 }

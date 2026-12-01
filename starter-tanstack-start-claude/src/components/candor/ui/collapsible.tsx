@@ -31,6 +31,7 @@ function CollapsibleContent({
   style,
   forceMount,
   keepMounted,
+  hiddenUntilFound,
   ...props
 }: Omit<CollapsiblePrimitive.Panel.Props, "className" | "style"> & {
   /** Classes, merged with Candor's. */
@@ -39,11 +40,19 @@ function CollapsibleContent({
   style?: React.CSSProperties | undefined
   /** Keeps the content in the page, hidden, while it is closed. The same as Base UI's `keepMounted`. */
   forceMount?: boolean | undefined
+  /**
+   * Keeps the closed content in the page as `hidden="until-found"`, so the browser's find in page (and a link to text in
+   * it) finds its words and opens it. Off by default: the closed content is then drawn, its effects run and it is in
+   * the page's markup while closed, which an app may not want for heavy content. Where the browser has no
+   * `until-found`, the content is hidden as usual and find in page doesn't reach it. It takes over from `forceMount`.
+   */
+  hiddenUntilFound?: boolean | undefined
 }) {
   return (
     <CollapsiblePrimitive.Panel
       data-slot="collapsible-content"
       keepMounted={keepMounted ?? forceMount}
+      hiddenUntilFound={hiddenUntilFound}
       style={{ ...openMotion, ...style }}
       className={cn("overflow-hidden data-open:cd-reveal data-closed:cd-reveal-out", className)}
       {...props}

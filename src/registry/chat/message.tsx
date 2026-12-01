@@ -471,7 +471,7 @@ function MessageFooter({
           rating={rating}
           onRate={onRate}
           meta={meta ?? undefined}
-          className="-ms-1.5 opacity-100 cd-tint sm:opacity-0 sm:group-hover/message:opacity-100 sm:group-focus-within/message:opacity-100"
+          className="-ms-1.5 opacity-100 cd-tint pointer-fine:opacity-0 pointer-fine:group-hover/message:opacity-100 pointer-fine:group-focus-within/message:opacity-100 pointer-fine:has-[[data-copy=copied],[data-copy=failed]]:opacity-100"
         />
       )}
       {settled && actions !== undefined && actions !== false && actions}

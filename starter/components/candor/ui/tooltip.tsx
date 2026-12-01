@@ -135,6 +135,57 @@ function TooltipTrigger({ className, render, ...props }: Omit<TooltipPrimitive.T
   )
 }
 
+// Every element `useTruncated` watches, measured again when its box changes or web fonts load: one observer for all.
+const cutWatch = new Map<Element, () => void>()
+let cutObserver: ResizeObserver | undefined
+let cutFonts = false
+function remeasureAll() {
+  for (const measure of cutWatch.values()) measure()
+}
+function watchCut(el: Element, measure: () => void): () => void {
+  cutWatch.set(el, measure)
+  if (!cutObserver && typeof ResizeObserver !== "undefined") cutObserver = new ResizeObserver((entries) => entries.forEach((e) => cutWatch.get(e.target)?.()))
+  cutObserver?.observe(el)
+  const fonts = (document as { fonts?: FontFaceSet | undefined }).fonts
+  if (fonts && !cutFonts) {
+    cutFonts = true
+    fonts.addEventListener("loadingdone", remeasureAll)
+  }
+  return () => {
+    cutWatch.delete(el)
+    cutObserver?.unobserve(el)
+  }
+}
+
+/**
+ * Whether the text in an element is cut: wider than its box (`truncate`) or taller (`line-clamp-*`). Give `ref` to the
+ * element that cuts its text, and `text` so a change of words alone is measured again; it is measured again too when
+ * the element's size changes and when web fonts load. False until measured, and on the server. Pair it with a Tooltip
+ * that shows the whole text only while it is cut, turned off (`disabled`) rather than left out so the control isn't
+ * drawn anew, with `describes={false}`: the text it shows is the control's name already.
+ *
+ * ```tsx
+ * const [nameRef, cut] = useTruncated<HTMLElement>(name)
+ * <Tooltip describes={false} disabled={!cut}>
+ *   <TooltipTrigger disabled={!cut} render={<button type="button"><bdi ref={nameRef} className="truncate">{name}</bdi></button>} />
+ *   <TooltipContent><bdi>{name}</bdi></TooltipContent>
+ * </Tooltip>
+ * ```
+ */
+function useTruncated<T extends HTMLElement = HTMLElement>(text?: string | undefined): readonly [(el: T | null) => void, boolean] {
+  const [el, setEl] = React.useState<T | null>(null)
+  const [cut, setCut] = React.useState(false)
+  React.useLayoutEffect(() => {
+    if (!el) return
+    // GraphView's measure: a pixel's leeway, since a box's size is rounded.
+    const measure = () => setCut(el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)
+    measure()
+    return watchCut(el, measure)
+  // oxlint-disable-next-line react/exhaustive-effect-dependencies -- new words are measured again though the box keeps its size
+  }, [el, text])
+  return [setEl, cut] as const
+}
+
 /** The short label a `Tooltip` shows on hover or focus. It repeats what the control's name already says and holds no action. */
 function TooltipContent({
   className,
@@ -194,4 +245,4 @@ function TooltipContent({
   )
 }
 
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, useTooltipProviderAbove }
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, useTooltipProviderAbove, useTruncated }

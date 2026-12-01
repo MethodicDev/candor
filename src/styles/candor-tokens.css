@@ -14,6 +14,14 @@
  * brings Candor's colours and type scale with it.
  */
 
+/*
+ * pointer-fine: and pointer-coarse: (the main pointer is a mouse, or a finger), which Candor's items use to show
+ * actions on hover only where there is hover. Tailwind has them from 4.1; declared here with the same meaning, so
+ * they work on Tailwind 4.0 too.
+ */
+@custom-variant pointer-fine (@media (pointer: fine));
+@custom-variant pointer-coarse (@media (pointer: coarse));
+
 :root {
   --cd-font: "Inter Variable", system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --cd-font-display: "Inter Variable", system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -255,8 +263,9 @@
 /*
  * The person's setting, which outranks the brand. No attribute: the brand's levels, up to expressive. Subtle caps every
  * family at 1; expressive raises the ones the brand didn't set; calm is the reduced-motion level by choice; none is the
- * hard off (its rules are in the base layer, below the keyframes). Under the OS setting the cap is 1 and the calm forms
- * apply whatever the attribute says, except none.
+ * hard off (its rules are in the base layer, below the keyframes). Under the OS setting the cap is 1 and Candor's parts
+ * take their calm forms whatever the attribute says, except none; nothing outside them changes, since an app's own
+ * animations and a third-party widget's are the app's to calm.
  */
 [data-motion="subtle"] { --cd-motion-preset: 1; --cd-motion-cap: 1; }
 [data-motion="expressive"] {
@@ -817,25 +826,33 @@
 }
 
 /*
- * The calm level for everything outside the families (an app's own keyframes, a third-party widget): its animations
- * end at once, nothing loops, only opacity and colour transition, scrolling is instant. Unlayered !important is the
- * weakest important, so the families' own calm forms win over it.
+ * data-motion="calm" for everything outside the families inside it (an app's own keyframes, a third-party widget): the
+ * app set the attribute, so calming all that is inside it is its choice. Its animations end at once, nothing loops, only
+ * opacity and colour transition, scrolling is instant. Unlayered !important is the weakest important, so the families'
+ * own calm forms win over it. The OS's reduced-motion setting calms Candor's parts only, through each family's calm
+ * form: an app's own animations are the app's to calm (the accessibility page gives the rule to copy for page-wide
+ * calming).
  */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.001ms !important;
-    animation-delay: 0s !important;
-    animation-iteration-count: 1 !important;
-    transition-property: opacity, color, background-color, border-color, outline-color, text-decoration-color, fill, stroke !important;
-    scroll-behavior: auto !important;
-  }
-}
 [data-motion="calm"], [data-motion="calm"] *, [data-motion="calm"] *::before, [data-motion="calm"] *::after {
   animation-duration: 0.001ms !important;
   animation-delay: 0s !important;
   animation-iteration-count: 1 !important;
   transition-property: opacity, color, background-color, border-color, outline-color, text-decoration-color, fill, stroke !important;
   scroll-behavior: auto !important;
+}
+
+/* Candor's text fields are at least 16px where the main pointer is a finger: iOS Safari zooms the page when a field under
+   16px takes focus. Each field's own size class is the larger of this floor and its usual size on the project's type
+   scale (text-[length:max(var(--cd-field-floor,0px),--theme(--text-sm))]), so the floor reaches only Candor's fields,
+   never shrinks one, and a size class an app passes in className replaces it as any Tailwind class would. The app's
+   own fields are not touched. A field the floor raises from text-xs (Toolbar's and LogStream's search boxes, the JSON
+   boxes in PermissionPrompt and ApprovalRequest) takes its line height from --cd-field-floor-leading there, a number times
+   the size, so its lines stay apart; elsewhere it keeps the scale's. */
+@media (pointer: coarse) {
+  :root {
+    --cd-field-floor: 1rem;
+    --cd-field-floor-leading: 1.5;
+  }
 }
 
 /* Text that is still arriving: a live indicator, so it's still at level 0 and under calm (the words stay readable). */

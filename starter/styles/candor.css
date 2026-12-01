@@ -43,13 +43,31 @@
  * one moment; components put the chain on the moving element (lib/motion.ts) and add
  * a family utility (cd-pop, cd-overlay…) only at the honest moment. The person
  * outranks the brand: data-motion="subtle" | "expressive" | "calm" | "none" on <html>
- * (or any container), and the OS's reduced-motion setting, which is the calm level
- * (opacity and colour only, 150 ms at most, nothing loops). None is the hard off.
+ * (or any container), and the OS's reduced-motion setting, which puts Candor's own parts at the calm level
+ * (opacity and colour only, 150 ms at most, nothing loops); the rest of the page is the app's to calm, or
+ * data-motion="calm" does it for everything inside. None is the hard off.
  * Motion reports a state change and never invents one.
  */
 @import "./candor-theme.css";
 
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/*
+ * dark: applies wherever the dark colours do: under data-theme="dark", and under the
+ * system's dark setting when <html> has no data-theme (candor-theme.css's two blocks),
+ * but not inside an island of another theme (a data-theme="light" or "hc" panel) within
+ * either. Islands are read one level deep: a light or hc island in a dark page, and a dark
+ * island in a light one, are right; a dark island inside a light one inside a dark page
+ * isn't. Everything is inside :where(), so the variant adds no specificity.
+ */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *):not(:where([data-theme="dark"] [data-theme]:not([data-theme="dark"]), [data-theme="dark"] [data-theme]:not([data-theme="dark"]) *)) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *):not(:where([data-theme]:not([data-theme="dark"]), [data-theme]:not([data-theme="dark"]) *)) {
+      @slot;
+    }
+  }
+}
 
 @import "./candor-tokens.css";
 

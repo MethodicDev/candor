@@ -470,7 +470,7 @@ function PromptBody({
                         rows={2}
                         value={a.text}
                         onChange={(e) => setAnswers((prev) => ({ ...prev, [q.id]: { ...prev[q.id]!, text: e.target.value } }))}
-                        className="ms-6 block resize-none rounded-md border border-input bg-card px-(--cd-control-px-sm,0.625rem) py-(--cd-item-py,0.375rem) text-sm outline-none [field-sizing:content] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
+                        className="ms-6 block resize-none not-supports-[field-sizing:content]:resize-y rounded-md border border-input bg-card px-(--cd-control-px-sm,0.625rem) py-(--cd-item-py,0.375rem) text-[length:max(var(--cd-field-floor,0px),--theme(--text-sm))]/[var(--tw-leading,--theme(--text-sm--line-height))] outline-none [field-sizing:content] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
                       />
                     )}
                   </>
@@ -499,7 +499,7 @@ function PromptBody({
                     rows={Math.min(12, draft.split("\n").length + 1)}
                     aria-invalid={invalid || undefined}
                     aria-describedby={`${id}-changes`}
-                    className="block w-full resize-y rounded-md border border-input bg-card px-(--cd-control-px-sm,0.625rem) py-(--cd-item-py,0.375rem) font-mono text-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 aria-invalid:border-destructive"
+                    className="block w-full resize-y rounded-md border border-input bg-card px-(--cd-control-px-sm,0.625rem) py-(--cd-item-py,0.375rem) font-mono text-[length:max(var(--cd-field-floor,0px),--theme(--text-xs))]/[var(--tw-leading,var(--cd-field-floor-leading,--theme(--text-xs--line-height)))] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 aria-invalid:border-destructive"
                   />
                 </>
               )}

@@ -86,7 +86,7 @@ export function wrapTab(event: React.KeyboardEvent<HTMLElement>) {
 }
 
 /** The shape of Base UI's change details that the Escape guard reads. */
-type OpenChangeDetails = { reason?: string | undefined; event?: Event | undefined; trigger?: Element | undefined; cancel: () => void }
+type OpenChangeDetails = { reason?: string | undefined; event?: Event | undefined; trigger?: Element | undefined; cancel: () => void; readonly isCanceled?: boolean | undefined }
 
 /** The element a layer opened from, kept by its root for its portal: the trigger, or the event's target. */
 const LayerAnchor = React.createContext<React.RefObject<Element | null> | null>(null)
@@ -105,8 +105,18 @@ export function escapeHandledElsewhere(open: boolean, details: OpenChangeDetails
  * remembers the element the layer opened from, for `LayerPortal`. Pass the result's `onOpenChange` to the Base UI
  * root and wrap it in `<LayerRoot anchor={…}>`.
  */
-export function useLayerRoot<D extends OpenChangeDetails>(onOpenChange?: ((open: boolean, details: D) => void) | undefined) {
+export function useLayerRoot<D extends OpenChangeDetails>(
+  onOpenChange?: ((open: boolean, details: D) => void) | undefined,
+  /**
+   * For a modal layer (a dialog, sheet, drawer or alert dialog): its root's `open`, `defaultOpen` and `modal`. While it
+   * is open and modal, a close request from the system (Android's back gesture or button) closes it as Escape does
+   * (`useCloseWatcher`).
+   */
+  modal?: { open?: boolean | undefined; defaultOpen?: boolean | undefined; modal?: boolean | "trap-focus" | undefined } | undefined
+) {
   const anchor = React.useRef<Element | null>(null)
+  // Whether the layer is open when the root doesn't say (`open` not passed): what Base UI last let through.
+  const [inner, setInner] = React.useState(modal?.defaultOpen ?? false)
   const handle = (open: boolean, details: D) => {
     if (escapeHandledElsewhere(open, details)) {
       details.cancel()
@@ -117,8 +127,59 @@ export function useLayerRoot<D extends OpenChangeDetails>(onOpenChange?: ((open:
       anchor.current = details.trigger ?? (target instanceof Element ? target : null)
     }
     onOpenChange?.(open, details)
+    if (modal && !details.isCanceled) setInner(open)
   }
+  useCloseWatcher(!!modal && modal.modal !== false && (modal.open ?? inner))
   return { anchor, onOpenChange: handle }
+}
+
+/** Set from an Escape keydown until the end of its task, so the close request Chromium raises from the same key is ignored. */
+const escaping = { now: false, users: 0 }
+function noteEscape(event: KeyboardEvent) {
+  if (event.key !== "Escape" || escaping.now) return
+  escaping.now = true
+  window.setTimeout(() => (escaping.now = false), 0)
+}
+
+type CloseWatcherLike = { onclose: ((event: Event) => void) | null; destroy: () => void }
+
+/**
+ * While `open`, a `CloseWatcher` (where the browser has one) turns the system's close request (Android's back gesture or
+ * button) into an Escape on the focused element, so the layer closes through the same path as Escape: `onDismissAttempt`
+ * and the unsaved bar run, and of nested layers only the top one closes. Escape keeps its own path: a close request
+ * raised by the Escape key itself (Chromium raises one when the keydown isn't cancelled, as when a dismissal is kept
+ * from closing) is ignored. A layer the person kept open gets a new watcher. Without `CloseWatcher` nothing changes.
+ */
+export function useCloseWatcher(open: boolean) {
+  const [round, setRound] = React.useState(0)
+  React.useEffect(() => {
+    if (!open || typeof window === "undefined" || !("CloseWatcher" in window)) return
+    const Watcher = (window as unknown as { CloseWatcher: new () => CloseWatcherLike }).CloseWatcher
+    let watcher: CloseWatcherLike
+    try {
+      watcher = new Watcher()
+    } catch {
+      return
+    }
+    if (escaping.users++ === 0) window.addEventListener("keydown", noteEscape, true)
+    watcher.onclose = () => {
+      // One close request per task: from the Escape key itself, or one watcher of a group already took it.
+      if (!escaping.now) {
+        const at = document.activeElement ?? document.body
+        const escape = new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true, composed: true })
+        noteEscape(escape)
+        at.dispatchEvent(escape)
+      }
+      // The watcher is spent; if the layer stays open, the next round makes another.
+      setRound((n) => n + 1)
+    }
+    return () => {
+      watcher.onclose = null
+      watcher.destroy()
+      if (--escaping.users === 0) window.removeEventListener("keydown", noteEscape, true)
+    }
+  // oxlint-disable-next-line react/exhaustive-effect-dependencies -- round is the trigger: a spent watcher is replaced while the layer stays open
+  }, [open, round])
 }
 
 /** How many dialog-family roots (Dialog, Sheet, Drawer, AlertDialog) are around this point of the tree. */
@@ -329,7 +390,12 @@ function isForeignLayer(el: HTMLElement): boolean {
 /** What the top layer's popover rules set (inset, size, margin, border, padding, overflow, colours, position). */
 const POPOVER_STYLES = [
   "position",
-  ...["top", "right", "bottom", "left", "width", "height"],
+  "top",
+  "right",
+  "bottom",
+  "left",
+  "width",
+  "height",
   ...["top", "right", "bottom", "left"].flatMap((side) => [`margin-${side}`, `padding-${side}`, `border-${side}-style`, `border-${side}-width`, `border-${side}-color`]),
   "overflow-x",
   "overflow-y",
@@ -368,6 +434,8 @@ function raise(el: HTMLElement) {
  * shown again was drawn above them. Focus inside one stays where it was.
  */
 function reraise() {
+  // A copy, because the loop changes the set as it goes.
+  // oxlint-disable-next-line unicorn/no-useless-spread
   for (const el of [...raising.raised]) {
     if (!el.isConnected || !el.matches(":popover-open")) {
       raising.raised.delete(el)

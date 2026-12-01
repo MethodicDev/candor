@@ -75,7 +75,14 @@ function Accordion({
   className,
   ...props
 }: Omit<AccordionPrimitive.Root.Props<string>, "className" | "value" | "defaultValue" | "onValueChange" | "multiple"> &
-  (SingleAccordion | MultipleAccordion) & { className?: string | undefined }) {
+  (SingleAccordion | MultipleAccordion) & {
+    className?: string | undefined
+    /**
+     * Every panel's `hiddenUntilFound`: closed panels stay in the page as `hidden="until-found"`, so find in page opens
+     * the one holding the words. Off by default; one `AccordionContent` can set its own.
+     */
+    hiddenUntilFound?: boolean | undefined
+  }) {
   const changed = onValueChange as ((value: string | string[]) => void) | undefined
   return (
     <AccordionPrimitive.Root
@@ -156,6 +163,7 @@ function AccordionContent({
   style,
   forceMount,
   keepMounted,
+  hiddenUntilFound,
   ...props
 }: Omit<AccordionPrimitive.Panel.Props, "className" | "style"> & {
   /** Classes for the panel's content (inside the part that opens and closes). */
@@ -164,11 +172,19 @@ function AccordionContent({
   style?: React.CSSProperties | undefined
   /** Keeps the panel in the page, hidden, while it is closed. The same as Base UI's `keepMounted`. */
   forceMount?: boolean | undefined
+  /**
+   * Keeps the closed panel in the page as `hidden="until-found"`, so the browser's find in page (and a link to text in
+   * it) finds its words and opens it. Off by default: the closed content is then drawn, its effects run and it is in
+   * the page's markup while closed, which an app may not want for heavy content. Where the browser has no
+   * `until-found`, the content is hidden as usual and find in page doesn't reach it. It takes over from `forceMount`.
+   */
+  hiddenUntilFound?: boolean | undefined
 }) {
   return (
     <AccordionPrimitive.Panel
       data-slot="accordion-content"
       keepMounted={keepMounted ?? forceMount}
+      hiddenUntilFound={hiddenUntilFound}
       // cd-reveal reads Base UI's collapsible height, then the accordion panel's own.
       style={{ ...openMotion, ...style }}
       className="overflow-hidden text-sm data-open:cd-reveal data-closed:cd-reveal-out"

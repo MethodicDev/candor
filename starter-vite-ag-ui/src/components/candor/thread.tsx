@@ -655,8 +655,9 @@ function Thread({
           onBlur={virtualize ? (e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setFocused(null) : undefined}
           style={pinned ? { overflowAnchor: "none" } : undefined}
           // The scroll padding keeps a message scrolled into view (by focus or find in page) clear of the floating pill;
-          // docked, the pill covers nothing, so it clears only the fade.
-          className={docked ? "h-full scroll-pb-6 overflow-y-auto overscroll-contain" : "h-full scroll-pb-14 overflow-y-auto overscroll-contain"}
+          // docked, the pill covers nothing, so it clears only the fade. The scroll bar's gutter is kept while nothing
+          // scrolls, so the column doesn't shift sideways when the first long reply arrives.
+          className={docked ? "h-full scroll-pb-6 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]" : "h-full scroll-pb-14 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]"}
         >
           <div
             ref={content}

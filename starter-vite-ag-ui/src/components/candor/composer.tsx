@@ -9,6 +9,7 @@ import { AttachmentChip } from "@/components/candor/attachment-preview"
 import { neutralizeBidi } from "@/lib/candor/bidi"
 import { useFormat, place, useStrings } from "@/components/candor/locale"
 import { motion, useArrived, useLeaving } from "@/lib/candor/motion"
+import { isComposingKey } from "@/lib/candor/use-shortcut"
 
 /** Gives `node` to one ref and returns what takes it back: a callback's own cleanup (React 19), or it called with `null`, or the object emptied. */
 function giveRef<T>(ref: React.Ref<T> | undefined, node: T | null): () => void {
@@ -397,6 +398,8 @@ function Composer({
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // A locked box can be focused and read, but no key changes the message: Backspace keeps its chips.
     if (locked) return
+    // An input method's Enter picks its candidate: it never sends, and never picks a mention or command.
+    if (isComposingKey(e)) return
     if (menuOpen) {
       if (e.key === "ArrowDown") {
         e.preventDefault()
@@ -423,7 +426,7 @@ function Composer({
       onReferencesChange?.(references.slice(0, -1))
       return
     }
-    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault()
       submit()
     }
@@ -453,6 +456,7 @@ function Composer({
         onValueChange(e.target.value)
         requestAnimationFrame(syncTrigger)
       }}
+      enterKeyHint="send"
       onKeyDown={onKeyDown}
       onKeyUp={(e) => {
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") syncTrigger()
@@ -473,8 +477,8 @@ function Composer({
       style={inline ? ({ "--cd-composer-rows": rows } as React.CSSProperties) : undefined}
       className={cn(
         inline
-          ? "block max-h-[calc(var(--cd-composer-rows,6)*1lh+0.625rem)] min-h-0 min-w-0 flex-1 resize-none bg-transparent px-2 py-1.25 text-prose outline-none [field-sizing:content] placeholder:text-faint-foreground aria-disabled:cursor-not-allowed"
-          : "block max-h-60 min-h-12 w-full resize-none bg-transparent px-(--cd-row-px,1rem) pt-3 pb-1 text-prose leading-relaxed outline-none [field-sizing:content] placeholder:text-faint-foreground aria-disabled:cursor-not-allowed",
+          ? "block max-h-[calc(var(--cd-composer-rows,6)*1lh+0.625rem)] min-h-0 min-w-0 flex-1 resize-none not-supports-[field-sizing:content]:resize-y bg-transparent px-2 py-1.25 text-[length:max(var(--cd-field-floor,0px),--theme(--text-prose))]/[var(--tw-leading,--theme(--text-prose--line-height))] outline-none [field-sizing:content] placeholder:text-faint-foreground aria-disabled:cursor-not-allowed"
+          : "block max-h-60 min-h-12 w-full resize-none not-supports-[field-sizing:content]:resize-y bg-transparent px-(--cd-row-px,1rem) pt-3 pb-1 text-[length:max(var(--cd-field-floor,0px),--theme(--text-prose))] leading-relaxed outline-none [field-sizing:content] placeholder:text-faint-foreground aria-disabled:cursor-not-allowed",
         // Locked and empty, the box folds to a strip above the reason; still focusable, it draws its own focus ring
         // since the root's border alone barely changes.
         !inline && locked && !value && "min-h-0 h-3 pt-3 pb-0 rounded-t-2xl focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/80"
@@ -499,7 +503,7 @@ function Composer({
         }}
       />
       {/* Disabled, not closed by `open`: the tooltip stays uncontrolled when the composer locks. Locked says why. */}
-      <Tooltip disabled={Boolean(locked)}>
+      <Tooltip disabled={Boolean(locked)} describes={false}>
         <Locked reason={locked ? sendReason : undefined}>
           <TooltipTrigger aria-describedby={locked ? `${id}-locked` : undefined} render={
             <button
