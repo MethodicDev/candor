@@ -1466,7 +1466,8 @@
       "description": "A time as people say it (\"5 minutes ago\"), with the exact time on hover, safe to render on the server.",
       "registryDependencies": [
         "@candor/locale",
-        "@candor/tokens"
+        "@candor/tokens",
+        "utils"
       ],
       "files": [
         {

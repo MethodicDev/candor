@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { useFormat, useLocale, useStrings, type DateStyle } from "@/registry/foundation/locale"
+import { cn } from "@/lib/utils"
+import { directionOf, useFormat, useLocale, useStrings, type DateStyle } from "@/registry/foundation/locale"
 
 /** RelativeTime's fixed words; override them under `relativeTime` in LocaleProvider's `strings`. */
 export const relativeTimeStrings = {
@@ -158,10 +159,33 @@ export function useNow(): number | null {
   return React.useSyncExternalStore(subscribe, read, () => null)
 }
 
+// Draws the `data-mark` direction mark before the words, with empty alternative text.
+const markClass = "before:content-[attr(data-mark)_/_'']"
+
+// Letters of the scripts written right to left, and the marks that say right to left (RLM, ALM).
+const rightToLeft = /[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Samaritan}\p{Script=Mandaic}\p{Script=Adlam}\p{Script=Hanifi_Rohingya}\u200F\u061C]/u
+// The first character that sets a direction: a letter (of any script) or a direction mark. Digits and punctuation don't.
+const strong = /[\p{L}\u200E\u200F\u061C]/u
+
+/**
+ * The mark for the words shown: U+200F when their first letter (or direction mark) is written right to left, U+200E
+ * when it is written left to right, and the locale's direction when they have no letter at all. It is read from the
+ * words, not the locale, since "just now" and "Time not known" are the app's strings, in whatever language it gives.
+ * The words are the same on the server and in the browser's first pass, so the mark is too.
+ */
+function markFor(words: string, fallback: () => "ltr" | "rtl"): string {
+  const first = strong.exec(words)?.[0]
+  const rtl = first === undefined ? fallback() === "rtl" : rightToLeft.test(first)
+  return rtl ? "\u200F" : "\u200E"
+}
+
 /**
  * "3 minutes ago" / "in 6 days", kept fresh, with the exact time on hover. Shows the date until the clock is known.
  * `bare` shows "3 minutes" and still names the whole phrase, "3 minutes ago", to a screen reader.
  * `format` shows an absolute time instead ("5 Nov 2026, 14:03"), in the locale, with the same server-safe gate.
+ * The words start with a direction mark for their own direction (U+200E, or U+200F for Arabic, Hebrew and the like,
+ * from their first letter; the locale's when they have none), drawn before them and kept from screen readers, so on a page that runs the other way they keep their order:
+ * "4 weeks ago" stays "4 weeks ago" on a right-to-left page, and "Last ran 4 weeks ago" stays in order too.
  */
 function RelativeTime({
   date,
@@ -182,11 +206,14 @@ function RelativeTime({
   const fmt = useFormat()
   const { timeZone } = useLocale()
   const t = useStrings("relativeTime", relativeTimeStrings)
+  // The locale's direction (the runtime's own when none is set), for words with no letter to tell: "2026-11-06", "14:03".
+  const fallback = () => directionOf(fmt.tag ?? new Intl.RelativeTimeFormat().resolvedOptions().locale)
   // A date that can't be read is unknown: say so, with no machine-readable time and no title, rather than throwing.
   if (!Number.isFinite(d.getTime())) {
+    const unknown = t("unknown")
     return (
-      <time data-slot="relative-time" className={className}>
-        {t("unknown")}
+      <time data-slot="relative-time" data-mark={markFor(unknown, fallback)} className={cn(markClass, className)}>
+        {unknown}
       </time>
     )
   }
@@ -201,7 +228,7 @@ function RelativeTime({
   const spoken =
     bare && format === "relative" && current !== null ? formatRelative(d, new Date(current), { locale: fmt.tag, justNow: t("justNow"), numeric: "always", timeZone }) : text
   return (
-    <time data-slot="relative-time" dateTime={d.toISOString()} title={current === null ? undefined : fmt.date(d, "datetime")} className={className}>
+    <time data-slot="relative-time" data-mark={markFor(text, fallback)} dateTime={d.toISOString()} title={current === null ? undefined : fmt.date(d, "datetime")} className={cn(markClass, className)}>
       {spoken === text ? (
         text
       ) : (
